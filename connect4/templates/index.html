@@ -11,15 +11,15 @@
     <header>
       <h1>Cuatro en Línea</h1>
     </header>
-    <div id="message" class="message"></div>
-    <div id="board" class="board" data-cols="7" data-rows="6"></div>
+    <div id="mensaje" class="message"></div>
+    <div id="tablero" class="board" data-cols="7" data-rows="6"></div>
     <div class="controls">
       <button id="resetBtn">Reiniciar partida</button>
     </div>
   </div>
   <script>
     // Inicialización desde el servidor: inyecta tablero si existe
-    const initialBoard = {{ board | tojson }};
+    const initialTablero = {{ tablero | tojson }};
   </script>
   <script src="/static/script.js"></script>
 </body>

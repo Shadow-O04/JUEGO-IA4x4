@@ -2,180 +2,206 @@ import copy
 import math
 import random
 
-PLAYER_PIECE = 1
-AI_PIECE = 2
-EMPTY = 0
-ROWS = 6
-COLS = 7
-WINDOW_LENGTH = 4
+# Constantes del juego
 
-class Connect4:
+FICHA_JUGADOR = 1
+FICHA_IA = 2# Constantes del tablero
+VACIO = 0
+FILAS = 6
+COLUMNAS = 7
+LONGITUD_VENTANA = 4# Profundidad para el algoritmo de la IA(dificultad normal)
+
+class Conecta4:
+    # Inicializar el juego
     def __init__(self):
-        self.rows = ROWS
-        self.cols = COLS
-        self.board = [[EMPTY for _ in range(self.cols)] for _ in range(self.rows)]
-
-    def reset(self):
-        self.board = [[EMPTY for _ in range(self.cols)] for _ in range(self.rows)]
-
-    def make_move(self, col, piece, board=None):
-        if board is None:
-            board = self.board
-        for r in range(self.rows-1, -1, -1):
-            if board[r][col] == EMPTY:
-                board[r][col] = piece
+        self.filas = FILAS
+        self.columnas = COLUMNAS
+        self.tablero = [[VACIO for _ in range(self.columnas)] for _ in range(self.filas)]
+    # Reiniciar el juego
+    def reiniciar(self):
+        self.tablero = [[VACIO for _ in range(self.columnas)] for _ in range(self.filas)]
+    # Realizar un movimiento
+    def hacer_movimiento(self, columna, ficha, tablero=None):
+        if tablero is None:
+            tablero = self.tablero
+        for r in range(self.filas-1, -1, -1):
+            if tablero[r][columna] == VACIO:
+                tablero[r][columna] = ficha
                 return True
         return False
-
-    def is_valid_location(self, col, board=None):
-        if board is None:
-            board = self.board
-        return board[0][col] == EMPTY
-
-    def get_next_open_row(self, col, board=None):
-        if board is None:
-            board = self.board
-        for r in range(self.rows-1, -1, -1):
-            if board[r][col] == EMPTY:
+    # Verificar si una ubicación es válida
+    def ubicacion_valida(self, columna, tablero=None):
+        if tablero is None:
+            tablero = self.tablero
+        return tablero[0][columna] == VACIO
+    
+    # Obtener la siguiente fila disponible en una columna
+    def siguiente_fila_disponible(self, columna, tablero=None):
+        if tablero is None:
+            tablero = self.tablero
+        for r in range(self.filas-1, -1, -1):
+            if tablero[r][columna] == VACIO:
                 return r
         return None
 
-    def winning_move(self, piece, board=None):
-        if board is None:
-            board = self.board
-        # Comprobación horizontal (misma fila, columnas consecutivas)
-        for r in range(self.rows):
-            for c in range(self.cols-3):
-                if all(board[r][c+i] == piece for i in range(4)):
+    def movimiento_ganador(self, ficha, tablero=None):
+        if tablero is None:
+            tablero = self.tablero
+        # Comprobación horizontal
+        for r in range(self.filas):
+            for c in range(self.columnas-3):
+                if all(tablero[r][c+i] == ficha for i in range(4)):
                     return True
-        # Comprobación vertical (misma columna, filas consecutivas)
-        for c in range(self.cols):
-            for r in range(self.rows-3):
-                if all(board[r+i][c] == piece for i in range(4)):
+        # Comprobación vertical
+        for c in range(self.columnas):
+            for r in range(self.filas-3):
+                if all(tablero[r+i][c] == ficha for i in range(4)):
                     return True
         # Comprobación diagonal positiva (\)
-        for r in range(self.rows-3):
-            for c in range(self.cols-3):
-                if all(board[r+i][c+i] == piece for i in range(4)):
+        for r in range(self.filas-3):
+            for c in range(self.columnas-3):
+                if all(tablero[r+i][c+i] == ficha for i in range(4)):
                     return True
         # Comprobación diagonal negativa (/)
-        for r in range(3, self.rows):
-            for c in range(self.cols-3):
-                if all(board[r-i][c+i] == piece for i in range(4)):
+        for r in range(3, self.filas):
+            for c in range(self.columnas-3):
+                if all(tablero[r-i][c+i] == ficha for i in range(4)):
                     return True
         return False
+    # Obtener todas las ubicaciones válidas
+    def ubicaciones_validas(self, tablero=None):
+        if tablero is None:
+            tablero = self.tablero
+        return [c for c in range(self.columnas) if self.ubicacion_valida(c, tablero)]
+    # Verificar si el nodo es terminal
+    def es_nodo_terminal(self, tablero=None):
+        if tablero is None:
+            tablero = self.tablero
+        return self.movimiento_ganador(FICHA_JUGADOR, tablero) or self.movimiento_ganador(FICHA_IA, tablero) or len(self.ubicaciones_validas(tablero)) == 0
 
-    def get_valid_locations(self, board=None):
-        if board is None:
-            board = self.board
-        return [c for c in range(self.cols) if self.is_valid_location(c, board)]
+    # Evaluar una ventana de 4 posiciones
+    def evaluar_ventana(self, ventana, ficha):
+        puntuacion = 0
+        ficha_opp = FICHA_JUGADOR if ficha == FICHA_IA else FICHA_IA
+        if ventana.count(ficha) == 4:
+            puntuacion += 100
+        elif ventana.count(ficha) == 3 and ventana.count(VACIO) == 1:
+            puntuacion += 5
+        elif ventana.count(ficha) == 2 and ventana.count(VACIO) == 2:
+            puntuacion += 2
+        if ventana.count(ficha_opp) == 3 and ventana.count(VACIO) == 1:
+            puntuacion -= 4
+        return puntuacion
 
-    def is_terminal_node(self, board=None):
-        if board is None:
-            board = self.board
-        return self.winning_move(PLAYER_PIECE, board) or self.winning_move(AI_PIECE, board) or len(self.get_valid_locations(board)) == 0
-
-    def evaluate_window(self, window, piece):
-        score = 0
-        opp_piece = PLAYER_PIECE if piece == AI_PIECE else AI_PIECE
-        if window.count(piece) == 4:
-            score += 100
-        elif window.count(piece) == 3 and window.count(EMPTY) == 1:
-            score += 5
-        elif window.count(piece) == 2 and window.count(EMPTY) == 2:
-            score += 2
-        if window.count(opp_piece) == 3 and window.count(EMPTY) == 1:
-            score -= 4
-        return score
-
-    def evaluate_position(self, board, piece):
-        score = 0
-        # Puntuar la columna central (tener fichas en el centro es ventajoso)
-        center_array = [board[r][self.cols//2] for r in range(self.rows)]
-        center_count = center_array.count(piece)
-        score += center_count * 3
+    # Evaluar la posición del tablero
+    def evaluar_posicion(self, tablero, ficha):
+        puntuacion = 0
+        # Puntuar la columna central
+        centro = [tablero[r][self.columnas//2] for r in range(self.filas)]
+        cuenta_centro = centro.count(ficha)
+        puntuacion += cuenta_centro * 3
         # Evaluación horizontal
-        for r in range(self.rows):
-            row_array = [board[r][c] for c in range(self.cols)]
-            for c in range(self.cols-3):
-                window = row_array[c:c+WINDOW_LENGTH]
-                score += self.evaluate_window(window, piece)
+        for r in range(self.filas):
+            fila_array = [tablero[r][c] for c in range(self.columnas)]
+            for c in range(self.columnas-3):
+                ventana = fila_array[c:c+LONGITUD_VENTANA]
+                puntuacion += self.evaluar_ventana(ventana, ficha)
         # Evaluación vertical
-        for c in range(self.cols):
-            col_array = [board[r][c] for r in range(self.rows)]
-            for r in range(self.rows-3):
-                window = col_array[r:r+WINDOW_LENGTH]
-                score += self.evaluate_window(window, piece)
+        for c in range(self.columnas):
+            col_array = [tablero[r][c] for r in range(self.filas)]
+            for r in range(self.filas-3):
+                ventana = col_array[r:r+LONGITUD_VENTANA]
+                puntuacion += self.evaluar_ventana(ventana, ficha)
         # Evaluación diagonal positiva (\)
-        for r in range(self.rows-3):
-            for c in range(self.cols-3):
-                window = [board[r+i][c+i] for i in range(WINDOW_LENGTH)]
-                score += self.evaluate_window(window, piece)
+        for r in range(self.filas-3):
+            for c in range(self.columnas-3):
+                ventana = [tablero[r+i][c+i] for i in range(LONGITUD_VENTANA)]
+                puntuacion += self.evaluar_ventana(ventana, ficha)
         # Evaluación diagonal negativa (/)
-        for r in range(self.rows-3):
-            for c in range(self.cols-3):
-                window = [board[r+3-i][c+i] for i in range(WINDOW_LENGTH)]
-                score += self.evaluate_window(window, piece)
-        return score
+        for r in range(self.filas-3):
+            for c in range(self.columnas-3):
+                ventana = [tablero[r+3-i][c+i] for i in range(LONGITUD_VENTANA)]
+                puntuacion += self.evaluar_ventana(ventana, ficha)
+        return puntuacion
 
-    def minimax(self, board, depth, alpha, beta, maximizingPlayer):
-        valid_locations = self.get_valid_locations(board)
-        is_terminal = self.is_terminal_node(board)
-        if depth == 0 or is_terminal:
-            if is_terminal:
-                if self.winning_move(AI_PIECE, board):
-                    # Si la IA gana en este nodo terminal, devuelve una puntuación muy alta
+    def minimax_alfa_beta(self, tablero, profundidad, alpha, beta, maximizador):
+        ubicaciones = self.ubicaciones_validas(tablero)
+        es_terminal = self.es_nodo_terminal(tablero)
+        # Caso base
+        if profundidad == 0 or es_terminal:
+            if es_terminal:
+                # Evaluar el nodo terminal
+                if self.movimiento_ganador(FICHA_IA, tablero):
+                    # IA ha ganado
                     return (None, 100000000000000)
-                elif self.winning_move(PLAYER_PIECE, board):
-                    # Si el jugador gana en este nodo terminal, devuelve una puntuación muy baja
+                # Jugador ha ganado
+                elif self.movimiento_ganador(FICHA_JUGADOR, tablero):
+                    # Jugador ha ganado
                     return (None, -10000000000000)
-                else: # Juego terminado, no hay más movimientos
-                    # Empate: tablero lleno sin ganador
+                else:
                     return (None, 0)
-            else: # Profundidad es cero
-                # Profundidad alcanzada: evaluar posición
-                return (None, self.evaluate_position(board, AI_PIECE))
-        if maximizingPlayer:
-            # Jugador maximizador (IA)
-            value = -math.inf
-            best_col = random.choice(valid_locations)
-            for col in valid_locations:
-                row = self.get_next_open_row(col, board)
-                temp_board = copy.deepcopy(board)
-                temp_board[row][col] = AI_PIECE
-                new_score = self.minimax(temp_board, depth-1, alpha, beta, False)[1]
-                if new_score > value:
-                    value = new_score
-                    best_col = col
-                alpha = max(alpha, value)
+            else:
+                return (None, self.evaluar_posicion(tablero, FICHA_IA))
+        # Minimax con poda alfa-beta (turno de la IA)
+        if maximizador:
+            valor = -math.inf
+            mejor_columna = random.choice(ubicaciones)
+            # Explorar todas las ubicaciones válidas
+            for columna in ubicaciones:
+                # Simular el movimiento
+                fila = self.siguiente_fila_disponible(columna, tablero)
+                # Crear una copia temporal del tablero para simular el movimiento
+                tablero_temp = copy.deepcopy(tablero)
+                tablero_temp[fila][columna] = FICHA_IA
+                # Llamada recursiva
+                nuevo_valor = self.minimax_alfa_beta(tablero_temp, profundidad-1, alpha, beta, False)[1] # Obtener el valor de la llamada recursiva
+                
+                # Actualizar el mejor valor y columna si es necesario
+                if nuevo_valor > valor:
+                    valor = nuevo_valor
+                    mejor_columna = columna
+                # Poda alfa-beta
+                alpha = max(alpha, valor)
+                # Cortar la exploración si el valor alfa es mayor o igual que beta
                 if alpha >= beta:
                     break
-            return best_col, value
-        else: # Jugador minimizador (humano en la simulación)
-            value = math.inf
-            best_col = random.choice(valid_locations)
-            for col in valid_locations:
-                row = self.get_next_open_row(col, board)
-                temp_board = copy.deepcopy(board)
-                temp_board[row][col] = PLAYER_PIECE
-                new_score = self.minimax(temp_board, depth-1, alpha, beta, True)[1]
-                if new_score < value:
-                    value = new_score
-                    best_col = col
-                beta = min(beta, value)
+            return mejor_columna, valor
+        
+        # Turno del jugador (minimizador)
+        else:
+            valor = math.inf
+            mejor_columna = random.choice(ubicaciones)
+            
+            # Explorar todas las ubicaciones válidas
+            for columna in ubicaciones:
+                
+                # Simular el movimiento
+                fila = self.siguiente_fila_disponible(columna, tablero)
+                tablero_temp = copy.deepcopy(tablero)
+                tablero_temp[fila][columna] = FICHA_JUGADOR
+                # Llamada recursiva
+                nuevo_valor = self.minimax_alfa_beta(tablero_temp, profundidad-1, alpha, beta, True)[1]
+                if nuevo_valor < valor:
+                    valor = nuevo_valor
+                    mejor_columna = columna
+                # Poda alfa-beta
+                beta = min(beta, valor)
                 if alpha >= beta:
                     break
-            return best_col, value
+            return mejor_columna, valor
 
-    # Ayudante: convertir/mostrar tablero (ya es lista anidada). Utilidad para depuración
-    def print_board(self, board=None):
-        if board is None:
-            board = self.board
-        for r in board:
+    # Método para imprimir el tablero (para depuración)
+    def imprimir_tablero(self, tablero=None):
+        if tablero is None:
+            tablero = self.tablero
+        for r in tablero:
             print(r)
+
 # Prueba rápida del módulo
 if __name__ == '__main__':
-    g = Connect4()
-    g.make_move(3, PLAYER_PIECE)
-    g.make_move(3, AI_PIECE)
-    g.print_board()
+    # Prueba rápida del módulo
+    g = Conecta4()
+    # Simular algunos movimientos
+    g.hacer_movimiento(3, FICHA_JUGADOR)
+    g.hacer_movimiento(3, FICHA_IA)
+    g.imprimir_tablero()
