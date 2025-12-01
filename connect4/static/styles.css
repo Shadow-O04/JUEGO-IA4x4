@@ -1,0 +1,35 @@
+* { box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; background: #ffffff; margin: 0; padding: 20px; display:flex; justify-content:center; }
+.container { max-width: 900px; width:100%; }
+header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+h1 { margin:0; font-size:22px; color:#333; }
+.message { text-align:center; font-size:28px; font-weight:800; color:#ff3b8a; margin:8px 0; height:40px }
+.board { display:flex; gap:10px; background: #ffffff; padding: 20px; border-radius:12px; width:560px; margin: 0 auto; position:relative; }
+.column { display:flex; flex-direction:column; gap:10px; }
+.cell { width:70px; height:70px; border-radius:50%; background: #e9ecef; display:flex; align-items:center; justify-content:center; box-shadow: inset 0 -6px 0 rgba(0,0,0,0.05); }
+.cell.player { background: #0fbf8f; }
+.cell.ai { background: #122030; }
+/* Vista previa al pasar el ratón por una columna: halo sutil */
+.cell.preview { box-shadow: 0 0 0 4px rgba(15,191,143,0.12), inset 0 -6px 0 rgba(0,0,0,0.03); }
+
+/* Animación de caída para las fichas */
+.cell.drop-player { animation: dropPlayer 300ms ease; }
+.cell.drop-ai { animation: dropAI 300ms ease; }
+@keyframes dropPlayer {
+	0% { transform: translateY(-40px) scale(0.95); opacity: 0.0; }
+	60% { transform: translateY(6px) scale(1.02); opacity: 1; }
+	100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes dropAI {
+	0% { transform: translateY(-40px) scale(0.95); opacity: 0.0; }
+	60% { transform: translateY(6px) scale(1.02); opacity: 1; }
+	100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+.controls { text-align:center; margin-top:12px; }
+button { background:#0b7285; color:white; border:none; padding:8px 14px; border-radius:8px; cursor:pointer; }
+button:hover { opacity:0.9 }
+.column-overlay { position:absolute; top:0; left:0; right:0; bottom:0; display:grid; grid-template-columns: repeat(7, 1fr); gap:10px; pointer-events:none; }
+.col-btn { pointer-events:auto; background:transparent; border:none; cursor:pointer; }
+.col-btn-area { height:100%; }
+/* Responsive smaller */
+@media (max-width:640px){ .board{ width: 320px; gap:6px; padding:12px } .cell{ width:36px; height:36px } }
